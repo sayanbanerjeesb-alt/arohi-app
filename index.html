@@ -1,303 +1,1231 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Arohi - Local Business Directory</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arohi — Local Business Directory &amp; Lead Platform</title>
+
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Arohi" />
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body { margin: 0; background: #f4f6f9; color: #333; padding-bottom: 60px; }
-    header { background: #1e3a8a; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
-    header h1 { margin: 0; font-size: 20px; }
-    .btn { background: #2563eb; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; }
-    .btn-outline { background: transparent; border: 1px solid white; color: white; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
-    .btn-success { background: #16a34a; }
-    .container { max-width: 600px; margin: 20px auto; padding: 0 15px; }
-    .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 15px; }
-    input, select, textarea { width: 100%; padding: 10px; margin: 8px 0 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-    .hidden { display: none; }
-    .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
-    .tab-btn { flex: 1; padding: 10px; background: #e2e8f0; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-    .tab-btn.active { background: #1e3a8a; color: white; }
-    .biz-img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; background: #eee; }
-    .badge { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 4px; font-size: 12px; margin: 2px; }
-    .lead-card { border-left: 4px solid #16a34a; }
-    .status-msg { font-size: 13px; color: #16a34a; margin-top: 5px; font-weight: 600; }
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --accent: #0f172a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --gold: #f59e0b;
+      --gold-dark: #d97706;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
+    header { background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+    .nav-container { max-width: 1120px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--accent); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.5px; }
+    .brand-badge { background: var(--primary); color: #fff; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-pill { background: var(--primary-light); color: var(--primary-dark); padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+    .btn { border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: all 0.18s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { opacity: 0.92; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-sm { padding: 7px 12px; font-size: 0.84rem; }
+    .hero { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); color: #fff; padding: 44px 20px 54px; text-align: center; }
+    .hero h1 { font-size: clamp(1.65rem, 3.5vw, 2.4rem); font-weight: 800; margin-bottom: 10px; }
+    .hero p { color: #dbeafe; max-width: 620px; margin: 0 auto 24px; font-size: 1rem; }
+    .search-box { max-width: 860px; margin: 0 auto; background: #fff; padding: 12px; border-radius: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15); display: grid; grid-template-columns: 1.3fr 1fr auto auto; gap: 10px; }
+    .search-box input { border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; font-size: 0.95rem; color: var(--text); outline: none; width: 100%; }
+    .search-box input:focus { border-color: var(--primary); }
+    .location-status { margin-top: 10px; font-size: 0.85rem; color: #e0e7ff; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 24px; overflow-x: auto; }
+    .tab-btn { background: transparent; border: none; border-bottom: 3px solid transparent; padding: 10px 16px; font-size: 0.95rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s ease; }
+    .card:hover { transform: translateY(-2px); }
+    .card.featured-card { border: 2px solid var(--gold); box-shadow: 0 8px 28px rgba(245, 158, 11, 0.16); }
+    .card-cover { height: 175px; background: linear-gradient(120deg, #dbeafe, #eff6ff); position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .card-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .card-fallback { font-size: 2.2rem; font-weight: 800; color: var(--primary); letter-spacing: 1px; }
+    .card-badges { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 6px; pointer-events: none; }
+    .badge-featured { background: linear-gradient(135deg, var(--gold), var(--gold-dark)); color: #fff; font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22); }
+    .badge-verified { background: var(--success); color: #fff; font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22); }
+    .card-body { padding: 18px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .card-title { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { background: var(--primary-light); color: var(--primary-dark); font-size: 0.78rem; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
+    .meta-row { font-size: 0.88rem; color: var(--muted); display: flex; align-items: flex-start; gap: 6px; }
+    .card-actions { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .card-actions .full-span { grid-column: 1 / -1; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); max-width: 680px; margin: 0 auto; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+    input, select, textarea { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.94rem; color: var(--text); background: #fff; outline: none; width: 100%; }
+    input[type="file"] { padding: 8px 10px; background: #f8fafc; cursor: pointer; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 90px; }
+    .inline-input-group { display: flex; gap: 8px; }
+    .photo-preview-box { margin-top: 8px; display: flex; align-items: center; gap: 12px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+    .photo-preview-box img { width: 110px; height: 75px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    .plan-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+    .plan-option { border: 2px solid var(--border); border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: all 0.15s ease; background: #fff; }
+    .plan-option.selected { border-color: var(--primary); background: var(--primary-light); }
+    .plan-option.paid.selected { border-color: var(--gold-dark); background: #fffbeb; }
+    .active-plan-note { margin-top: 8px; padding: 8px 12px; background: var(--success-bg); color: var(--success); border-radius: 8px; font-size: 0.84rem; font-weight: 600; }
+    .lead-list { display: flex; flex-direction: column; gap: 14px; }
+    .lead-item { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 10px; padding: 16px 18px; box-shadow: var(--shadow); display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+    .lead-msg { background: #f8fafc; border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px; margin-top: 8px; font-size: 0.92rem; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 460px; padding: 24px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2); max-height: 92vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted); }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 0.9rem; font-weight: 500; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2); z-index: 200; display: none; max-width: 350px; }
+    .toast.show { display: block; }
+    .toast.error { background: var(--danger); }
+    .toast.success { background: var(--success); }
+    .empty-state { text-align: center; padding: 44px 20px; background: #fff; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); }
+    .hidden { display: none !important; }
+    @media (max-width: 768px) { .search-box, .form-grid, .plan-selector { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-
-<header>
-  <h1>Arohi</h1>
-  <button id="logoutBtn" class="btn-outline hidden" onclick="logout()">Logout</button>
-</header>
-
-<div class="container">
-
-  <!-- ১. লগইন ও ওটিপি সেকশন -->
-  <div id="authSection" class="card">
-    <h2>লগইন করুন (OTP)</h2>
-    <div id="emailStep">
-      <label>আপনার ইমেইল আইডি দিন:</label>
-      <input type="email" id="loginEmail" placeholder="example@gmail.com">
-      <button class="btn" style="width:100%" onclick="sendOTP()">OTP পাঠান</button>
+  <header>
+    <div class="nav-container">
+      <a href="#" class="brand" onclick="resetSearch(); return false;">
+        <span class="brand-badge">A</span>
+        <span>Arohi</span>
+      </a>
+      <div class="nav-actions" id="navActions">
+        <button class="btn btn-outline btn-sm hidden" id="installAppBtn" onclick="installPWA()">📲 Install App</button>
+        <button class="btn btn-outline btn-sm" onclick="openAuthModal('login')">Sign In</button>
+        <button class="btn btn-primary btn-sm" onclick="openAuthModal('signup')">Create Account</button>
+      </div>
     </div>
-    <div id="otpStep" class="hidden">
-      <label>ইমেইলে আসা ৬-ডিজিটের OTP দিন:</label>
-      <input type="text" id="otpCode" placeholder="123456">
-      <button class="btn btn-success" style="width:100%" onclick="verifyOTP()">ভেরিফাই করুন</button>
+  </header>
+
+  <section class="hero">
+    <h1>Find Trusted Local Businesses Near You</h1>
+    <p>Search verified services, shops, and professionals by location or keyword and connect directly.</p>
+    <div class="search-box">
+      <input type="text" id="searchKeyword" placeholder="Search business, service, or keyword (e.g., Salon, Plumber)..." oninput="filterBusinesses()" />
+      <input type="text" id="searchLocation" placeholder="City, area, or pin code..." oninput="filterBusinesses()" />
+      <button class="btn btn-outline" type="button" onclick="detectUserLocation()" title="Detect my current location">📍 Near Me</button>
+      <button class="btn btn-primary" type="button" onclick="filterBusinesses()">Search</button>
     </div>
-    <p id="authMsg" class="status-msg"></p>
+    <div class="location-status" id="locationStatus"></div>
+  </section>
+
+  <main class="container">
+    <div class="tabs" id="mainTabs">
+      <button class="tab-btn active" data-tab="directory" onclick="switchTab('directory')">Explore Businesses</button>
+      <button class="tab-btn hidden" id="tabCustomerEnquiries" data-tab="customerEnquiries" onclick="switchTab('customerEnquiries')">My Sent Enquiries</button>
+      <button class="tab-btn hidden" id="tabBusinessProfile" data-tab="businessProfile" onclick="switchTab('businessProfile')">Manage Business Profile</button>
+      <button class="tab-btn hidden" id="tabBusinessLeads" data-tab="businessLeads" onclick="switchTab('businessLeads')">Customer Leads (<span id="leadCountBadge">0</span>)</button>
+    </div>
+
+    <section id="view-directory">
+      <div class="section-header">
+        <h2 id="directoryHeading">All Listed Businesses</h2>
+        <button class="btn btn-outline btn-sm" onclick="loadBusinesses()">Refresh List</button>
+      </div>
+      <div class="grid" id="businessGrid"></div>
+    </section>
+
+    <section id="view-customerEnquiries" class="hidden">
+      <div class="section-header">
+        <h2>My Sent Enquiries</h2>
+        <button class="btn btn-outline btn-sm" onclick="loadCustomerEnquiries()">Refresh</button>
+      </div>
+      <div class="lead-list" id="customerEnquiryList"></div>
+    </section>
+
+    <section id="view-businessProfile" class="hidden">
+      <div class="panel">
+        <h2 style="margin-bottom: 6px;" id="bizFormTitle">Create Your Business Profile</h2>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 20px;">
+          Complete your business details, upload a cover photo, and choose a Free or Featured listing plan.
+        </p>
+
+        <form id="businessForm" onsubmit="saveBusinessProfile(event)">
+          <input type="hidden" id="bizId" />
+          <div class="form-grid">
+            <div class="form-group full">
+              <label for="bizName">Business Name *</label>
+              <input type="text" id="bizName" required placeholder="e.g., Arohi Digital Studio" />
+            </div>
+
+            <div class="form-group">
+              <label for="bizPhone">Business Contact Number *</label>
+              <input type="tel" id="bizPhone" required placeholder="e.g., +91 9876543210" />
+            </div>
+
+            <div class="form-group">
+              <label for="bizEmail">Business Email</label>
+              <input type="email" id="bizEmail" placeholder="contact@yourbusiness.com" />
+            </div>
+
+            <div class="form-group full">
+              <label for="bizPhotoFile">Business Cover Photo (JPG, PNG, WebP — Max 5MB)</label>
+              <input type="file" id="bizPhotoFile" accept="image/*" onchange="previewSelectedPhoto(event)" />
+              <input type="hidden" id="bizPhoto" />
+              <div id="photoPreviewBox" class="photo-preview-box hidden">
+                <img id="photoPreviewImg" src="" alt="Cover Preview" />
+                <div style="font-size: 0.85rem; color: var(--muted);">
+                  <strong>Cover Photo Preview</strong>
+                  <div>This image will appear on your business listing card.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <label for="bizAddress">Full Address &amp; Area *</label>
+              <input type="text" id="bizAddress" required placeholder="Street, Locality, City, State, PIN" />
+            </div>
+
+            <div class="form-group full">
+              <label for="bizPin">GPS Coordinates / Google Maps Location Pin</label>
+              <div class="inline-input-group">
+                <input type="text" id="bizPin" placeholder="e.g., 22.5726, 88.3639 or Google Maps link" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="captureBusinessGPS()" style="white-space: nowrap;">📍 Capture GPS</button>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <label for="bizKeywords">Service Keywords (Comma-separated) *</label>
+              <input type="text" id="bizKeywords" required placeholder="e.g., digital marketing, website design, SEO, branding" />
+            </div>
+
+            <div class="form-group full">
+              <label>Choose Listing Plan *</label>
+              <input type="hidden" id="bizTier" value="Free" />
+              <div class="plan-selector">
+                <div class="plan-option selected" id="planCardFree" onclick="selectListingPlan('Free')">
+                  <strong>Free Listing (₹0/mo)</strong>
+                  <div style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;">
+                    Standard directory placement &amp; customer enquiries.
+                  </div>
+                </div>
+                <div class="plan-option paid" id="planCardPaid" onclick="selectListingPlan('Paid')">
+                  <strong style="color: #b45309;">★ Featured &amp; Verified (₹499/mo)</strong>
+                  <div style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;">
+                    Top search priority, Golden border, ★ Featured &amp; ✓ Verified badges via Razorpay.
+                  </div>
+                </div>
+              </div>
+              <div id="activePlanBanner" class="active-plan-note hidden"></div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary" id="saveBizBtn">Save Business Profile</button>
+            <button type="button" class="btn btn-outline hidden" id="newBizResetBtn" onclick="resetBusinessForm()">+ Add Another Business</button>
+          </div>
+        </form>
+
+        <div id="ownedBusinessesBox" style="margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border);">
+          <h3 style="font-size: 1rem; margin-bottom: 12px;">Your Listed Businesses</h3>
+          <div id="ownedBusinessesList" class="lead-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-businessLeads" class="hidden">
+      <div class="section-header">
+        <h2>Customer Leads &amp; Enquiries</h2>
+        <button class="btn btn-outline btn-sm" onclick="loadBusinessLeads()">Refresh Leads</button>
+      </div>
+      <div class="lead-list" id="businessLeadsList"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="authModalTitle">Sign In to Arohi</h3>
+        <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+        <div id="signupFields" class="hidden">
+          <div class="form-group">
+            <label for="authRole">Account Type *</label>
+            <select id="authRole">
+              <option value="Customer">Customer (Search &amp; Send Enquiries)</option>
+              <option value="Businessman">Businessman (List Business &amp; Receive Leads)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="authName">Full Name *</label>
+            <input type="text" id="authName" placeholder="Enter your full name" />
+          </div>
+
+          <div class="form-group">
+            <label for="authPhone">Phone Number *</label>
+            <input type="tel" id="authPhone" placeholder="e.g., +91 9876543210" />
+          </div>
+
+          <div class="form-group">
+            <label for="authLocation">City / Area *</label>
+            <input type="text" id="authLocation" placeholder="e.g., Kolkata, West Bengal" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="authEmail">Email Address *</label>
+          <input type="email" id="authEmail" required placeholder="you@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label for="authPassword">Password *</label>
+          <input type="password" id="authPassword" required minlength="6" placeholder="Minimum 6 characters" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;" id="authSubmitBtn">Sign In</button>
+      </form>
+
+      <p style="text-align: center; margin-top: 14px; font-size: 0.88rem; color: var(--muted);" id="authSwitchText">
+        Don't have an account? <a href="#" onclick="openAuthModal('signup'); return false;" style="color: var(--primary); font-weight: 600;">Create Account</a>
+      </p>
+    </div>
   </div>
 
-  <!-- ২. প্রথমবার প্রোফাইল সেটআপ -->
-  <div id="profileSetupSection" class="card hidden">
-    <h2>আপনার প্রোফাইল সম্পূর্ণ করুন</h2>
-    <label>আপনার নাম:</label>
-    <input type="text" id="setupName" placeholder="আপনার পুরো নাম">
-    <label>মোবাইল নম্বর:</label>
-    <input type="tel" id="setupPhone" placeholder="10-digit mobile number">
-    <label>আপনি কে?</label>
-    <select id="setupRole">
-      <option value="Customer">Customer (সার্ভিস খুঁজছি)</option>
-      <option value="Businessman">Businessman (আমার ব্যবসা আছে)</option>
-    </select>
-    <label>আপনার লোকেশন:</label>
-    <button type="button" class="btn" style="background:#475569; margin-bottom:10px;" onclick="getLocation('setupLocation')">📍 বর্তমান লোকেশন নিন</button>
-    <input type="text" id="setupLocation" placeholder="লোকেশন অটোমেটিক বসবে বা ম্যানুয়ালি লিখুন">
-    <button class="btn btn-success" style="width:100%" onclick="saveProfile()">সেভ করুন ও এগিয়ে যান</button>
-  </div>
+  <div class="modal-backdrop" id="enquiryModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Send Enquiry</h3>
+        <button class="close-btn" onclick="closeModal('enquiryModal')">&times;</button>
+      </div>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 14px;">
+        To: <strong id="enqBusinessName" style="color: var(--accent);"></strong>
+      </p>
+      <form id="enquiryForm" onsubmit="submitEnquiry(event)">
+        <input type="hidden" id="enqBusinessId" />
+        <input type="hidden" id="enqOwnerId" />
 
-  <!-- ৩. কাস্টমার ড্যাশবোর্ড -->
-  <div id="customerSection" class="hidden">
-    <div class="card">
-      <input type="text" id="searchInput" placeholder="কী খুঁজছেন? (যেমন: Salon, Plumber, Kolkata...)" oninput="searchBusinesses()">
-      <button class="btn" style="width:100%" onclick="searchBusinesses()">🔍 সার্চ করুন</button>
-    </div>
-    <div id="businessList"></div>
-  </div>
+        <div class="form-group">
+          <label for="enqCustName">Your Name *</label>
+          <input type="text" id="enqCustName" required placeholder="Enter your name" />
+        </div>
 
-  <!-- ৪. বিজনেসম্যান ড্যাশবোর্ড -->
-  <div id="businessmanSection" class="hidden">
-    <div class="tabs">
-      <button id="tabProfile" class="tab-btn active" onclick="switchBizTab('profile')">আমার বিজনেস পেজ</button>
-      <button id="tabLeads" class="tab-btn" onclick="switchBizTab('leads')">আমার লিডস (Enquiries)</button>
-    </div>
+        <div class="form-group">
+          <label for="enqCustPhone">Your Phone Number *</label>
+          <input type="tel" id="enqCustPhone" required placeholder="e.g., +91 9876543210" />
+        </div>
 
-    <!-- বিজনেস প্রোফাইল ফর্ম -->
-    <div id="bizProfileView" class="card">
-      <h3>কোম্পানির তথ্য আপডেট করুন</h3>
-      <label>কোম্পানি বা দোকানের নাম:</label>
-      <input type="text" id="bizName" placeholder="যেমন: RK Glam Salon">
-      <label>ছবির লিংক (Photo URL):</label>
-      <input type="url" id="bizPhoto" placeholder="https://...">
-      <label>কন্টাক্ট নম্বর:</label>
-      <input type="tel" id="bizPhone" placeholder="ফোন নম্বর">
-      <label>ইমেইল আইডি:</label>
-      <input type="email" id="bizEmail" placeholder="বিজনেস ইমেইল">
-      <label>সম্পূর্ণ ঠিকানা:</label>
-      <textarea id="bizAddress" rows="2" placeholder="দোকানের ঠিকানা"></textarea>
-      <label>লোকেশন পিন:</label>
-      <button type="button" class="btn" style="background:#475569; margin-bottom:8px;" onclick="getLocation('bizLocation')">📍 লোকেশন পিন করুন</button>
-      <input type="text" id="bizLocation" placeholder="Latitude, Longitude">
-      <label>কিওয়ার্ডস (কমা দিয়ে লিখুন):</label>
-      <input type="text" id="bizKeywords" placeholder="Salon, Haircut, Spa, Shyambazar">
-      <button class="btn btn-success" style="width:100%" onclick="saveBusiness()">বিজনেস পেজ সেভ করুন</button>
-      <p id="bizMsg" class="status-msg"></p>
-    </div>
+        <div class="form-group">
+          <label for="enqMessage">Requirement / Message *</label>
+          <textarea id="enqMessage" required placeholder="Describe what service or product you are looking for..."></textarea>
+        </div>
 
-    <!-- লিডস লিস্ট -->
-    <div id="bizLeadsView" class="hidden">
-      <div id="leadsList"></div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;" id="sendEnqBtn">Send Enquiry Now</button>
+      </form>
     </div>
   </div>
 
-</div>
+  <div class="toast" id="toast"></div>
 
-<script>
-  const SUPABASE_URL = 'https://' + 'liutukldhmvyuhxqgmor' + '.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxpdXR1a2xkaG12eXVoeHFnbW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDcyNjksImV4cCI6MjExMjI4MzI2OX0.I7cTpZK38_lYrK_NWi3TK5Y5mOqkYkpZtTVgfraBk3Q';
-  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  <script>
+    const SUPABASE_URL = 'https://liutukldhmvyuhxqgmor.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VkEtqDrbILQpR61pMAX4Dg_wFzH-wou';
+    const STORAGE_BUCKET = 'business-photos';
 
-  let currentUser = null;
-  let currentProfile = null;
+    const RAZORPAY_KEY_ID = 'rzp_test_YOUR_KEY_ID';
+    const PAID_PLAN_PRICE_INR = 499;
 
-  async function checkUser() {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (session) {
-      currentUser = session.user;
-      document.getElementById('authSection').classList.add('hidden');
-      document.getElementById('logoutBtn').classList.remove('hidden');
-      await loadUserProfile();
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let currentProfile = null;
+    let allBusinesses = [];
+    let ownedBusinesses = [];
+    let authMode = 'login';
+    let deferredInstallPrompt = null;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
     }
-  }
 
-  async function sendOTP() {
-    const email = document.getElementById('loginEmail').value.trim();
-    if (!email) return alert('ইমেইল দিন!');
-    const { error } = await supabaseClient.auth.signInWithOtp({ email });
-    if (error) {
-      alert('সমস্যা হয়েছে: ' + error.message);
-    } else {
-      document.getElementById('emailStep').classList.add('hidden');
-      document.getElementById('otpStep').classList.remove('hidden');
-      document.getElementById('authMsg').innerText = 'আপনার ইমেইলে OTP পাঠানো হয়েছে!';
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('installAppBtn');
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
+
+    async function installPWA() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('Installing Arohi App...', 'success');
+      }
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('installAppBtn');
+      if (installBtn) installBtn.classList.add('hidden');
     }
-  }
 
-  async function verifyOTP() {
-    const email = document.getElementById('loginEmail').value.trim();
-    const token = document.getElementById('otpCode').value.trim();
-    const { data, error } = await supabaseClient.auth.verifyOtp({ email, token, type: 'email' });
-    if (error) {
-      alert('ভুল OTP! আবার চেষ্টা করুন।');
-    } else {
-      currentUser = data.user;
-      document.getElementById('authSection').classList.add('hidden');
-      document.getElementById('logoutBtn').classList.remove('hidden');
-      await loadUserProfile();
-    }
-  }
+    document.addEventListener('DOMContentLoaded', async () => {
+      await checkSession();
+      await loadBusinesses();
 
-  async function loadUserProfile() {
-    const { data } = await supabaseClient.from('users').select('*').eq('id', currentUser.id).single();
-    if (!data) {
-      document.getElementById('profileSetupSection').classList.remove('hidden');
-    } else {
-      currentProfile = data;
-      document.getElementById('profileSetupSection').classList.add('hidden');
-      if (data.role === 'Customer') {
-        document.getElementById('customerSection').classList.remove('hidden');
-        searchBusinesses();
+      db.auth.onAuthStateChange(async (event, session) => {
+        if (session?.user) {
+          currentUser = session.user;
+          await syncUserProfile();
+          updateUIForUser();
+        } else {
+          currentUser = null;
+          currentProfile = null;
+          updateUIForGuest();
+        }
+      });
+    });
+
+    async function checkSession() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session?.user) {
+        currentUser = session.user;
+        await syncUserProfile();
+        updateUIForUser();
       } else {
-        document.getElementById('businessmanSection').classList.remove('hidden');
-        loadMyBusiness();
+        updateUIForGuest();
       }
     }
-  }
 
-  function getLocation(inputId) {
-    if (!navigator.geolocation) return alert('আপনার ব্রাউজারে লোকেশন সাপোর্ট করে না।');
-    navigator.geolocation.getCurrentPosition(pos => {
-      document.getElementById(inputId).value = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
-    }, () => alert('লোকেশন পারমিশন দেওয়া হয়নি।'));
-  }
+    async function syncUserProfile() {
+      if (!currentUser) return;
+      const { data, error } = await db
+        .from('users')
+        .select('*')
+        .eq('id', currentUser.id)
+        .maybeSingle();
 
-  async function saveProfile() {
-    const name = document.getElementById('setupName').value.trim();
-    const phone = document.getElementById('setupPhone').value.trim();
-    const role = document.getElementById('setupRole').value;
-    const location = document.getElementById('setupLocation').value.trim();
-    if (!name || !phone) return alert('নাম ও ফোন নম্বর আবশ্যক!');
-
-    const { error } = await supabaseClient.from('users').insert([{ id: currentUser.id, name, phone, email: currentUser.email, role, location }]);
-    if (error) alert('Error: ' + error.message);
-    else await loadUserProfile();
-  }
-
-  async function searchBusinesses() {
-    const q = document.getElementById('searchInput').value.trim();
-    let query = supabaseClient.from('businesses').select('*');
-    if (q) query = query.or(`business_name.ilike.%${q}%,keywords.ilike.%${q}%,address.ilike.%${q}%`);
-    const { data, error } = await query;
-    const listDiv = document.getElementById('businessList');
-    if (error || !data || !data.length) {
-      listDiv.innerHTML = '<div class="card">কোনো ব্যবসা পাওয়া যায়নি।</div>';
-      return;
+      if (data) {
+        currentProfile = data;
+      } else if (!error) {
+        const meta = currentUser.user_metadata || {};
+        const newProfile = {
+          id: currentUser.id,
+          name: meta.name || currentUser.email.split('@')[0],
+          phone: meta.phone || '',
+          email: currentUser.email,
+          role: meta.role || 'Customer',
+          location: meta.location || ''
+        };
+        const { data: inserted } = await db
+          .from('users')
+          .upsert(newProfile)
+          .select()
+          .single();
+        currentProfile = inserted || newProfile;
+      }
     }
-    listDiv.innerHTML = data.map(b => `
-      <div class="card">
-        ${b.photo_url ? `<img src="${b.photo_url}" class="biz-img" alt="${b.business_name}">` : ''}
-        <h3 style="margin:0 0 5px;">${b.business_name}</h3>
-        <p style="margin:4px 0; font-size:14px;">📍 ${b.address || 'ঠিকানা নেই'}</p>
-        <p style="margin:4px 0; font-size:14px;">📞 ${b.contact_number} | ✉️ ${b.email_id || ''}</p>
-        <div style="margin:8px 0;">${(b.keywords || '').split(',').map(k => `<span class="badge">${k.trim()}</span>`).join('')}</div>
-        <button class="btn btn-success" style="width:100%; margin-top:10px;" onclick="sendEnquiry('${b.id}', '${b.owner_id}', '${b.business_name}')">📩 Enquire Now (কলব্যাক পান)</button>
-      </div>
-    `).join('');
-  }
 
-  async function sendEnquiry(businessId, ownerId, bizName) {
-    const { error } = await supabaseClient.from('enquiries').insert([{
-      business_id: businessId,
-      owner_id: ownerId,
-      customer_name: currentProfile.name,
-      customer_phone: currentProfile.phone,
-      message: `${bizName}-এর সার্ভিসের জন্য এনকোয়ারি করেছেন।`
-    }]);
-    if (error) alert('Error: ' + error.message);
-    else alert(`ধন্যবাদ! আপনার ভেরিফায়েড নম্বর (${currentProfile.phone}) ${bizName}-এর কাছে পৌঁছে গেছে।`);
-  }
+    function openAuthModal(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('authModalTitle').textContent = isSignup ? 'Create Arohi Account' : 'Sign In to Arohi';
+      document.getElementById('signupFields').classList.toggle('hidden', !isSignup);
+      document.getElementById('authSubmitBtn').textContent = isSignup ? 'Create Account' : 'Sign In';
 
-  async function loadMyBusiness() {
-    const { data } = await supabaseClient.from('businesses').select('*').eq('owner_id', currentUser.id).single();
-    if (data) {
-      document.getElementById('bizName').value = data.business_name || '';
-      document.getElementById('bizPhoto').value = data.photo_url || '';
-      document.getElementById('bizPhone').value = data.contact_number || '';
-      document.getElementById('bizEmail').value = data.email_id || '';
-      document.getElementById('bizAddress').value = data.address || '';
-      document.getElementById('bizLocation').value = data.location_pin || '';
-      document.getElementById('bizKeywords').value = data.keywords || '';
+      document.getElementById('authName').required = isSignup;
+      document.getElementById('authPhone').required = isSignup;
+      document.getElementById('authLocation').required = isSignup;
+
+      document.getElementById('authSwitchText').innerHTML = isSignup
+        ? 'Already have an account? <a href="#" onclick="openAuthModal(\'login\'); return false;" style="color: var(--primary); font-weight: 600;">Sign In</a>'
+        : 'Don\'t have an account? <a href="#" onclick="openAuthModal(\'signup\'); return false;" style="color: var(--primary); font-weight: 600;">Create Account</a>';
+
+      document.getElementById('authModal').classList.add('open');
     }
-  }
 
-  async function saveBusiness() {
-    const payload = {
-      owner_id: currentUser.id,
-      business_name: document.getElementById('bizName').value.trim(),
-      photo_url: document.getElementById('bizPhoto').value.trim(),
-      contact_number: document.getElementById('bizPhone').value.trim(),
-      email_id: document.getElementById('bizEmail').value.trim(),
-      address: document.getElementById('bizAddress').value.trim(),
-      location_pin: document.getElementById('bizLocation').value.trim(),
-      keywords: document.getElementById('bizKeywords').value.trim()
-    };
-    if (!payload.business_name || !payload.contact_number) return alert('কোম্পানির নাম ও ফোন নম্বর দিন!');
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('authSubmitBtn');
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
 
-    const { data: existing } = await supabaseClient.from('businesses').select('id').eq('owner_id', currentUser.id).single();
-    let error;
-    if (existing) {
-      ({ error } = await supabaseClient.from('businesses').update(payload).eq('id', existing.id));
-    } else {
-      ({ error } = await supabaseClient.from('businesses').insert([payload]));
+      btn.disabled = true;
+      btn.textContent = authMode === 'signup' ? 'Creating account...' : 'Signing in...';
+
+      try {
+        if (authMode === 'signup') {
+          const name = document.getElementById('authName').value.trim();
+          const phone = document.getElementById('authPhone').value.trim();
+          const role = document.getElementById('authRole').value;
+          const location = document.getElementById('authLocation').value.trim();
+
+          const { data, error } = await db.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { name, phone, role, location }
+            }
+          });
+
+          if (error) throw error;
+
+          if (data.user) {
+            await db.from('users').upsert({
+              id: data.user.id,
+              name,
+              phone,
+              email,
+              role,
+              location
+            });
+          }
+
+          closeModal('authModal');
+          document.getElementById('authForm').reset();
+
+          if (data.session) {
+            showToast(`Welcome to Arohi, ${name}!`, 'success');
+          } else {
+            showToast('Account created! Please check your email to verify and sign in.', 'success');
+          }
+        } else {
+          const { error } = await db.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+
+          closeModal('authModal');
+          document.getElementById('authForm').reset();
+          showToast('Signed in successfully!', 'success');
+        }
+      } catch (err) {
+        showToast(err.message || 'Authentication failed.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === 'signup' ? 'Create Account' : 'Sign In';
+      }
     }
-    if (error) alert('Error: ' + error.message);
-    else document.getElementById('bizMsg').innerText = 'আপনার বিজনেস পেজ সফলভাবে সেভ হয়েছে!';
-  }
 
-  async function loadLeads() {
-    const { data } = await supabaseClient.from('enquiries').select('*').eq('owner_id', currentUser.id).order('created_at', { ascending: false });
-    const div = document.getElementById('leadsList');
-    if (!data || !data.length) {
-      div.innerHTML = '<div class="card">এখনও কোনো এনকোয়ারি আসেনি।</div>';
-      return;
+    async function handleLogout() {
+      await db.auth.signOut();
+      switchTab('directory');
+      showToast('Signed out successfully.');
     }
-    div.innerHTML = data.map(l => `
-      <div class="card lead-card">
-        <h4 style="margin:0 0 5px;">👤 ${l.customer_name}</h4>
-        <p style="margin:4px 0;">📞 <strong>${l.customer_phone}</strong></p>
-        <p style="margin:4px 0; font-size:12px; color:#666;">🕒 ${new Date(l.created_at).toLocaleString()}</p>
-        <a href="tel:${l.customer_phone}" class="btn btn-success" style="display:inline-block; text-decoration:none; margin-top:8px;">কল করুন</a>
-      </div>
-    `).join('');
-  }
 
-  function switchBizTab(tab) {
-    document.getElementById('tabProfile').classList.toggle('active', tab === 'profile');
-    document.getElementById('tabLeads').classList.toggle('active', tab === 'leads');
-    document.getElementById('bizProfileView').classList.toggle('hidden', tab !== 'profile');
-    document.getElementById('bizLeadsView').classList.toggle('hidden', tab !== 'leads');
-    if (tab === 'leads') loadLeads();
-  }
+    function updateUIForUser() {
+      const role = currentProfile?.role || 'Customer';
+      const displayName = currentProfile?.name || currentUser.email;
+      const installBtnHtml = deferredInstallPrompt
+        ? `<button class="btn btn-outline btn-sm" id="installAppBtn" onclick="installPWA()">📲 Install App</button>`
+        : `<button class="btn btn-outline btn-sm hidden" id="installAppBtn" onclick="installPWA()">📲 Install App</button>`;
 
-  async function logout() {
-    await supabaseClient.auth.signOut();
-    location.reload();
-  }
+      document.getElementById('navActions').innerHTML = `
+        ${installBtnHtml}
+        <span class="user-pill">${escapeHtml(displayName)} (${escapeHtml(role)})</span>
+        <button class="btn btn-danger btn-sm" onclick="handleLogout()">Sign Out</button>
+      `;
 
-  checkUser();
-</script>
+      const isBusinessman = role === 'Businessman';
+      document.getElementById('tabCustomerEnquiries').classList.toggle('hidden', isBusinessman);
+      document.getElementById('tabBusinessProfile').classList.toggle('hidden', !isBusinessman);
+      document.getElementById('tabBusinessLeads').classList.toggle('hidden', !isBusinessman);
+
+      if (isBusinessman) {
+        loadOwnedBusinesses();
+        loadBusinessLeads();
+      } else {
+        loadCustomerEnquiries();
+      }
+    }
+
+    function updateUIForGuest() {
+      const installBtnHtml = deferredInstallPrompt
+        ? `<button class="btn btn-outline btn-sm" id="installAppBtn" onclick="installPWA()">📲 Install App</button>`
+        : `<button class="btn btn-outline btn-sm hidden" id="installAppBtn" onclick="installPWA()">📲 Install App</button>`;
+
+      document.getElementById('navActions').innerHTML = `
+        ${installBtnHtml}
+        <button class="btn btn-outline btn-sm" onclick="openAuthModal('login')">Sign In</button>
+        <button class="btn btn-primary btn-sm" onclick="openAuthModal('signup')">Create Account</button>
+      `;
+      document.getElementById('tabCustomerEnquiries').classList.add('hidden');
+      document.getElementById('tabBusinessProfile').classList.add('hidden');
+      document.getElementById('tabBusinessLeads').classList.add('hidden');
+      switchTab('directory');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+
+      ['directory', 'customerEnquiries', 'businessProfile', 'businessLeads'].forEach(id => {
+        document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tabName);
+      });
+    }
+
+    function detectUserLocation() {
+      const statusEl = document.getElementById('locationStatus');
+      const locInput = document.getElementById('searchLocation');
+
+      if (!navigator.geolocation) {
+        showToast('Geolocation is not supported by your browser.', 'error');
+        return;
+      }
+
+      statusEl.textContent = 'Detecting your current location...';
+
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          try {
+            const res = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+            );
+            const geo = await res.json();
+            const city =
+              geo.address?.city ||
+              geo.address?.town ||
+              geo.address?.suburb ||
+              geo.address?.state_district ||
+              `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+
+            locInput.value = city;
+            statusEl.textContent = `Showing results near: ${city}`;
+            filterBusinesses();
+          } catch {
+            const coords = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+            locInput.value = coords;
+            statusEl.textContent = `GPS Location detected: ${coords}`;
+            filterBusinesses();
+          }
+        },
+        () => {
+          statusEl.textContent = '';
+          showToast('Location permission denied. Please type your city or area manually.', 'error');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function loadBusinesses() {
+      const grid = document.getElementById('businessGrid');
+      grid.innerHTML = '<div class="empty-state">Loading local businesses...</div>';
+
+      const { data, error } = await db
+        .from('businesses')
+        .select('*')
+        .order('listing_tier', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        grid.innerHTML = `<div class="empty-state">Unable to load businesses: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+
+      allBusinesses = data || [];
+      filterBusinesses();
+    }
+
+    function filterBusinesses() {
+      const keyword = document.getElementById('searchKeyword').value.trim().toLowerCase();
+      const location = document.getElementById('searchLocation').value.trim().toLowerCase();
+
+      const filtered = allBusinesses.filter(biz => {
+        const matchKeyword =
+          !keyword ||
+          (biz.business_name && biz.business_name.toLowerCase().includes(keyword)) ||
+          (biz.keywords && biz.keywords.toLowerCase().includes(keyword)) ||
+          (biz.address && biz.address.toLowerCase().includes(keyword));
+
+        const matchLocation =
+          !location ||
+          (biz.address && biz.address.toLowerCase().includes(location)) ||
+          (biz.location_pin && biz.location_pin.toLowerCase().includes(location));
+
+        return matchKeyword && matchLocation;
+      });
+
+      const heading = document.getElementById('directoryHeading');
+      heading.textContent =
+        keyword || location
+          ? `Search Results (${filtered.length})`
+          : `All Listed Businesses (${filtered.length})`;
+
+      renderBusinessCards(filtered);
+    }
+
+    function resetSearch() {
+      document.getElementById('searchKeyword').value = '';
+      document.getElementById('searchLocation').value = '';
+      document.getElementById('locationStatus').textContent = '';
+      filterBusinesses();
+    }
+
+    function renderBusinessCards(list) {
+      const grid = document.getElementById('businessGrid');
+
+      if (!list.length) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <h3>No businesses found</h3>
+            <p style="margin-top: 6px;">Try searching with a different keyword or clearing the location filter.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map(biz => {
+        const isPaid = biz.listing_tier === 'Paid';
+        const isVerified = biz.is_verified || isPaid;
+        const initials = (biz.business_name || 'B').slice(0, 2).toUpperCase();
+        const tags = (biz.keywords || '')
+          .split(',')
+          .map(t => t.trim())
+          .filter(Boolean)
+          .slice(0, 4);
+
+        const mapUrl = biz.location_pin?.startsWith('http')
+          ? biz.location_pin
+          : biz.location_pin
+            ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(biz.location_pin)}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(biz.address || biz.business_name)}`;
+
+        const coverHtml = biz.photo_url
+          ? `<img src="${escapeHtml(biz.photo_url)}" alt="${escapeHtml(biz.business_name)}" onerror="this.parentElement.innerHTML='<span class=\\'card-fallback\\'>${initials}</span>'" />`
+          : `<span class="card-fallback">${initials}</span>`;
+
+        const badgesHtml = (isPaid || isVerified) ? `
+          <div class="card-badges">
+            ${isPaid ? '<span class="badge-featured">★ FEATURED</span>' : '<span></span>'}
+            ${isVerified ? '<span class="badge-verified">✓ VERIFIED</span>' : ''}
+          </div>
+        ` : '';
+
+        return `
+          <article class="card ${isPaid ? 'featured-card' : ''}">
+            <div class="card-cover">
+              ${badgesHtml}
+              ${coverHtml}
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">${escapeHtml(biz.business_name)}</h3>
+
+              ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+
+              <div class="meta-row">
+                <span>📍</span>
+                <span>${escapeHtml(biz.address || 'Location not specified')}</span>
+              </div>
+
+              <div class="meta-row">
+                <span>📞</span>
+                <span>${escapeHtml(biz.contact_number)}</span>
+              </div>
+
+              ${biz.email_id ? `
+                <div class="meta-row">
+                  <span>✉️</span>
+                  <span>${escapeHtml(biz.email_id)}</span>
+                </div>` : ''}
+
+              <div class="card-actions">
+                <a class="btn btn-outline btn-sm" href="tel:${escapeHtml(biz.contact_number)}">Call Now</a>
+                <a class="btn btn-outline btn-sm" href="${mapUrl}" target="_blank" rel="noopener">View Map</a>
+                <button class="btn btn-primary btn-sm full-span" onclick="openEnquiryModal('${biz.id}')">
+                  Send Enquiry
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openEnquiryModal(businessId) {
+      const biz = allBusinesses.find(b => b.id === businessId);
+      if (!biz) return;
+
+      document.getElementById('enqBusinessId').value = biz.id;
+      document.getElementById('enqOwnerId').value = biz.owner_id;
+      document.getElementById('enqBusinessName').textContent = biz.business_name;
+
+      if (currentProfile) {
+        document.getElementById('enqCustName').value = currentProfile.name || '';
+        document.getElementById('enqCustPhone').value = currentProfile.phone || '';
+      }
+
+      document.getElementById('enquiryModal').classList.add('open');
+    }
+
+    async function submitEnquiry(e) {
+      e.preventDefault();
+      const btn = document.getElementById('sendEnqBtn');
+      btn.disabled = true;
+      btn.textContent = 'Sending Enquiry...';
+
+      const payload = {
+        business_id: document.getElementById('enqBusinessId').value,
+        owner_id: document.getElementById('enqOwnerId').value,
+        customer_name: document.getElementById('enqCustName').value.trim(),
+        customer_phone: document.getElementById('enqCustPhone').value.trim(),
+        message: document.getElementById('enqMessage').value.trim()
+      };
+
+      const { error } = await db.from('enquiries').insert([payload]);
+
+      btn.disabled = false;
+      btn.textContent = 'Send Enquiry Now';
+
+      if (error) {
+        showToast(`Failed to send enquiry: ${error.message}`, 'error');
+        return;
+      }
+
+      closeModal('enquiryModal');
+      document.getElementById('enquiryForm').reset();
+      showToast('Enquiry sent! The business owner will contact you soon.', 'success');
+
+      if (currentProfile?.role === 'Customer') {
+        loadCustomerEnquiries();
+      }
+    }
+
+    async function loadCustomerEnquiries() {
+      if (!currentProfile) return;
+      const listEl = document.getElementById('customerEnquiryList');
+      listEl.innerHTML = '<div class="empty-state">Loading your enquiries...</div>';
+
+      const { data, error } = await db
+        .from('enquiries')
+        .select('*, businesses(business_name, contact_number)')
+        .eq('customer_phone', currentProfile.phone)
+        .order('created_at', { ascending: false });
+
+      if (error || !data?.length) {
+        listEl.innerHTML = '<div class="empty-state">You have not sent any enquiries yet.</div>';
+        return;
+      }
+
+      listEl.innerHTML = data.map(item => `
+        <div class="lead-item">
+          <div style="flex: 1;">
+            <strong>${escapeHtml(item.businesses?.business_name || 'Business')}</strong>
+            <div style="font-size: 0.82rem; color: var(--muted);">
+              Sent on ${new Date(item.created_at).toLocaleString()}
+            </div>
+            <div class="lead-msg">${escapeHtml(item.message)}</div>
+          </div>
+          ${item.businesses?.contact_number ? `
+            <a class="btn btn-outline btn-sm" href="tel:${escapeHtml(item.businesses.contact_number)}">Call Business</a>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function selectListingPlan(tier) {
+      document.getElementById('bizTier').value = tier;
+      document.getElementById('planCardFree').classList.toggle('selected', tier === 'Free');
+      document.getElementById('planCardPaid').classList.toggle('selected', tier === 'Paid');
+
+      const btn = document.getElementById('saveBizBtn');
+      const bizId = document.getElementById('bizId').value;
+      const existingBiz = ownedBusinesses.find(b => b.id === bizId);
+      const isActivePaid =
+        existingBiz &&
+        existingBiz.listing_tier === 'Paid' &&
+        existingBiz.plan_expires_at &&
+        new Date(existingBiz.plan_expires_at) > new Date();
+
+      if (tier === 'Paid' && !isActivePaid) {
+        btn.textContent = `Pay ₹${PAID_PLAN_PRICE_INR} & Activate Featured Listing`;
+      } else {
+        btn.textContent = 'Save Business Profile';
+      }
+    }
+
+    function previewSelectedPhoto(event) {
+      const file = event.target.files[0];
+      const previewBox = document.getElementById('photoPreviewBox');
+      const previewImg = document.getElementById('photoPreviewImg');
+
+      if (!file) {
+        const existingUrl = document.getElementById('bizPhoto').value.trim();
+        if (existingUrl) {
+          previewImg.src = existingUrl;
+          previewBox.classList.remove('hidden');
+        } else {
+          previewBox.classList.add('hidden');
+        }
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Image size must be less than 5MB.', 'error');
+        event.target.value = '';
+        previewBox.classList.add('hidden');
+        return;
+      }
+
+      previewImg.src = URL.createObjectURL(file);
+      previewBox.classList.remove('hidden');
+    }
+
+    async function uploadBusinessPhoto(file) {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${currentUser.id}/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await db.storage
+        .from(STORAGE_BUCKET)
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data } = db.storage
+        .from(STORAGE_BUCKET)
+        .getPublicUrl(fileName);
+
+      return data.publicUrl;
+    }
+
+    function captureBusinessGPS() {
+      if (!navigator.geolocation) {
+        showToast('Geolocation is not supported on this device.', 'error');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+          document.getElementById('bizPin').value = coords;
+          showToast('GPS coordinates captured!', 'success');
+        },
+        () => showToast('Could not access GPS. Please allow location access.', 'error')
+      );
+    }
+
+    async function loadOwnedBusinesses() {
+      if (!currentUser) return;
+      const { data } = await db
+        .from('businesses')
+        .select('*')
+        .eq('owner_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
+      ownedBusinesses = data || [];
+      const container = document.getElementById('ownedBusinessesList');
+
+      if (!ownedBusinesses.length) {
+        container.innerHTML = '<p style="color: var(--muted); font-size: 0.9rem;">No business listed yet. Fill out the form above to publish your first listing.</p>';
+        return;
+      }
+
+      editBusiness(ownedBusinesses[0].id);
+
+      container.innerHTML = ownedBusinesses.map(b => `
+        <div class="lead-item">
+          <div>
+            <strong>${escapeHtml(b.business_name)}</strong>
+            ${b.listing_tier === 'Paid' ? '<span class="tag" style="margin-left: 6px; background: #fef3c7; color: #b45309;">★ Featured</span>' : ''}
+            <div style="font-size: 0.85rem; color: var(--muted);">${escapeHtml(b.address || '')}</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="editBusiness('${b.id}')">Edit Listing</button>
+        </div>
+      `).join('');
+    }
+
+    function editBusiness(id) {
+      const biz = ownedBusinesses.find(b => b.id === id);
+      if (!biz) return;
+
+      document.getElementById('bizFormTitle').textContent = 'Update Business Profile';
+      document.getElementById('bizId').value = biz.id;
+      document.getElementById('bizName').value = biz.business_name || '';
+      document.getElementById('bizPhone').value = biz.contact_number || '';
+      document.getElementById('bizEmail').value = biz.email_id || '';
+      document.getElementById('bizPhoto').value = biz.photo_url || '';
+      document.getElementById('bizPhotoFile').value = '';
+      document.getElementById('bizAddress').value = biz.address || '';
+      document.getElementById('bizPin').value = biz.location_pin || '';
+      document.getElementById('bizKeywords').value = biz.keywords || '';
+      document.getElementById('newBizResetBtn').classList.remove('hidden');
+
+      const banner = document.getElementById('activePlanBanner');
+      if (biz.listing_tier === 'Paid' && biz.plan_expires_at && new Date(biz.plan_expires_at) > new Date()) {
+        banner.textContent = `✓ Active Featured & Verified Plan (Valid until ${new Date(biz.plan_expires_at).toLocaleDateString()})`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      selectListingPlan(biz.listing_tier || 'Free');
+
+      const previewBox = document.getElementById('photoPreviewBox');
+      const previewImg = document.getElementById('photoPreviewImg');
+      if (biz.photo_url) {
+        previewImg.src = biz.photo_url;
+        previewBox.classList.remove('hidden');
+      } else {
+        previewBox.classList.add('hidden');
+      }
+    }
+
+    function resetBusinessForm() {
+      document.getElementById('bizFormTitle').textContent = 'Add Another Business';
+      document.getElementById('businessForm').reset();
+      document.getElementById('bizId').value = '';
+      document.getElementById('bizPhoto').value = '';
+      document.getElementById('activePlanBanner').classList.add('hidden');
+      selectListingPlan('Free');
+      document.getElementById('photoPreviewBox').classList.add('hidden');
+      document.getElementById('newBizResetBtn').classList.add('hidden');
+    }
+
+    async function saveBusinessProfile(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const btn = document.getElementById('saveBizBtn');
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+
+      try {
+        let photoUrl = document.getElementById('bizPhoto').value.trim();
+        const photoFile = document.getElementById('bizPhotoFile').files[0];
+
+        if (photoFile) {
+          btn.textContent = 'Uploading Photo...';
+          photoUrl = await uploadBusinessPhoto(photoFile);
+          document.getElementById('bizPhoto').value = photoUrl;
+        }
+
+        const bizId = document.getElementById('bizId').value;
+        const selectedTier = document.getElementById('bizTier').value;
+        const existingBiz = ownedBusinesses.find(b => b.id === bizId);
+
+        const isAlreadyActivePaid =
+          existingBiz &&
+          existingBiz.listing_tier === 'Paid' &&
+          existingBiz.plan_expires_at &&
+          new Date(existingBiz.plan_expires_at) > new Date();
+
+        const basePayload = {
+          owner_id: currentUser.id,
+          business_name: document.getElementById('bizName').value.trim(),
+          contact_number: document.getElementById('bizPhone').value.trim(),
+          email_id: document.getElementById('bizEmail').value.trim(),
+          photo_url: photoUrl,
+          address: document.getElementById('bizAddress').value.trim(),
+          location_pin: document.getElementById('bizPin').value.trim(),
+          keywords: document.getElementById('bizKeywords').value.trim()
+        };
+
+        if (selectedTier === 'Free' || isAlreadyActivePaid) {
+          const payload = {
+            ...basePayload,
+            listing_tier: selectedTier,
+            is_verified: isAlreadyActivePaid ? true : false,
+            plan_expires_at: isAlreadyActivePaid ? existingBiz.plan_expires_at : null
+          };
+
+          await upsertBusinessRecord(bizId, payload);
+          showToast('Business profile saved successfully!', 'success');
+          btn.disabled = false;
+          selectListingPlan(selectedTier);
+          return;
+        }
+
+        btn.textContent = 'Opening Payment Gateway...';
+        openRazorpayCheckout(bizId, basePayload, btn);
+
+      } catch (err) {
+        showToast(`Error: ${err.message}`, 'error');
+        btn.disabled = false;
+        selectListingPlan(document.getElementById('bizTier').value);
+      }
+    }
+
+    function openRazorpayCheckout(bizId, basePayload, btn) {
+      if (typeof Razorpay === 'undefined') {
+        showToast('Razorpay SDK failed to load. Check internet connection.', 'error');
+        btn.disabled = false;
+        selectListingPlan('Paid');
+        return;
+      }
+
+      const options = {
+        key: RAZORPAY_KEY_ID,
+        amount: PAID_PLAN_PRICE_INR * 100,
+        currency: 'INR',
+        name: 'Arohi Directory',
+        description: 'Featured & Verified Business Listing (30 Days)',
+        prefill: {
+          name: currentProfile?.name || basePayload.business_name,
+          email: basePayload.email_id || currentUser.email,
+          contact: basePayload.contact_number
+        },
+        notes: {
+          business_name: basePayload.business_name,
+          owner_id: currentUser.id
+        },
+        theme: {
+          color: '#2563eb'
+        },
+        handler: async function (response) {
+          try {
+            btn.textContent = 'Activating Featured Listing...';
+            const paymentId = response.razorpay_payment_id;
+
+            await db.from('payments').insert([{
+              owner_id: currentUser.id,
+              business_name: basePayload.business_name,
+              amount: PAID_PLAN_PRICE_INR,
+              currency: 'INR',
+              razorpay_payment_id: paymentId,
+              status: 'Paid'
+            }]);
+
+            const paidPayload = {
+              ...basePayload,
+              listing_tier: 'Paid',
+              is_verified: true,
+              razorpay_payment_id: paymentId,
+              plan_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+            };
+
+            await upsertBusinessRecord(bizId, paidPayload);
+            showToast(`Payment successful (${paymentId})! Your business is now Featured & Verified.`, 'success');
+          } catch (err) {
+            showToast(`Payment received, but profile update failed: ${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+            selectListingPlan('Paid');
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            showToast('Payment cancelled. Select Free plan or try again.', 'error');
+            btn.disabled = false;
+            selectListingPlan('Paid');
+          }
+        }
+      };
+
+      const rzp = new Razorpay(options);
+      rzp.on('payment.failed', function (response) {
+        showToast(`Payment failed: ${response.error.description}`, 'error');
+        btn.disabled = false;
+        selectListingPlan('Paid');
+      });
+
+      rzp.open();
+    }
+
+    async function upsertBusinessRecord(bizId, payload) {
+      const query = bizId
+        ? db.from('businesses').update(payload).eq('id', bizId)
+        : db.from('businesses').insert([payload]);
+
+      const { error } = await query;
+      if (error) throw error;
+
+      await loadOwnedBusinesses();
+      await loadBusinesses();
+    }
+
+    async function loadBusinessLeads() {
+      if (!currentUser) return;
+      const listEl = document.getElementById('businessLeadsList');
+      listEl.innerHTML = '<div class="empty-state">Loading customer leads...</div>';
+
+      const { data, error } = await db
+        .from('enquiries')
+        .select('*, businesses(business_name)')
+        .eq('owner_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        listEl.innerHTML = `<div class="empty-state">Error loading leads: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+
+      const leads = data || [];
+      document.getElementById('leadCountBadge').textContent = leads.length;
+
+      if (!leads.length) {
+        listEl.innerHTML = '<div class="empty-state">No customer enquiries yet. Share your listing to start receiving leads!</div>';
+        return;
+      }
+
+      listEl.innerHTML = leads.map(lead => {
+        const cleanPhone = (lead.customer_phone || '').replace(/[^0-9+]/g, '');
+        return `
+          <div class="lead-item">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong>${escapeHtml(lead.customer_name || 'Customer')}</strong>
+                <span class="tag">${escapeHtml(lead.businesses?.business_name || 'Your Business')}</span>
+              </div>
+              <div style="font-size: 0.85rem; color: var(--muted); margin-top: 2px;">
+                📞 ${escapeHtml(lead.customer_phone || 'N/A')} • ${new Date(lead.created_at).toLocaleString()}
+              </div>
+              <div class="lead-msg">${escapeHtml(lead.message)}</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <a class="btn btn-primary btn-sm" href="tel:${cleanPhone}">Call Lead</a>
+              <a class="btn btn-success btn-sm" href="https://wa.me/${cleanPhone.replace('+', '')}" target="_blank" rel="noopener">WhatsApp</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function showToast(message, type = '') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast show ${type}`;
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3800);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
 </body>
 </html>
