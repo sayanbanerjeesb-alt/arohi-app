@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arohi - Local Business Directory</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #333; padding-bottom: 60px; }
+    header { background: #1e3a8a; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+    header h1 { margin: 0; font-size: 20px; }
+    .btn { background: #2563eb; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; }
+    .btn-outline { background: transparent; border: 1px solid white; color: white; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
+    .btn-success { background: #16a34a; }
+    .container { max-width: 600px; margin: 20px auto; padding: 0 15px; }
+    .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 15px; }
+    input, select, textarea { width: 100%; padding: 10px; margin: 8px 0 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    .hidden { display: none; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+    .tab-btn { flex: 1; padding: 10px; background: #e2e8f0; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .tab-btn.active { background: #1e3a8a; color: white; }
+    .biz-img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; background: #eee; }
+    .badge { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 4px; font-size: 12px; margin: 2px; }
+    .lead-card { border-left: 4px solid #16a34a; }
+    .status-msg { font-size: 13px; color: #16a34a; margin-top: 5px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Arohi</h1>
+  <button id="logoutBtn" class="btn-outline hidden" onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+  <!-- ১. লগইন ও ওটিপি সেকশন -->
+  <div id="authSection" class="card">
+    <h2>লগইন করুন (OTP)</h2>
+    <div id="emailStep">
+      <label>আপনার ইমেইল আইডি দিন:</label>
+      <input type="email" id="loginEmail" placeholder="example@gmail.com">
+      <button class="btn" style="width:100%" onclick="sendOTP()">OTP পাঠান</button>
+    </div>
+    <div id="otpStep" class="hidden">
+      <label>ইমেইলে আসা ৬-ডিজিটের OTP দিন:</label>
+      <input type="text" id="otpCode" placeholder="123456">
+      <button class="btn btn-success" style="width:100%" onclick="verifyOTP()">ভেরিফাই করুন</button>
+    </div>
+    <p id="authMsg" class="status-msg"></p>
+  </div>
+
+  <!-- ২. প্রথমবার প্রোফাইল সেটআপ -->
+  <div id="profileSetupSection" class="card hidden">
+    <h2>আপনার প্রোফাইল সম্পূর্ণ করুন</h2>
+    <label>আপনার নাম:</label>
+    <input type="text" id="setupName" placeholder="আপনার পুরো নাম">
+    <label>মোবাইল নম্বর:</label>
+    <input type="tel" id="setupPhone" placeholder="10-digit mobile number">
+    <label>আপনি কে?</label>
+    <select id="setupRole">
+      <option value="Customer">Customer (সার্ভিস খুঁজছি)</option>
+      <option value="Businessman">Businessman (আমার ব্যবসা আছে)</option>
+    </select>
+    <label>আপনার লোকেশন:</label>
+    <button type="button" class="btn" style="background:#475569; margin-bottom:10px;" onclick="getLocation('setupLocation')">📍 বর্তমান লোকেশন নিন</button>
+    <input type="text" id="setupLocation" placeholder="লোকেশন অটোমেটিক বসবে বা ম্যানুয়ালি লিখুন">
+    <button class="btn btn-success" style="width:100%" onclick="saveProfile()">সেভ করুন ও এগিয়ে যান</button>
+  </div>
+
+  <!-- ৩. কাস্টমার ড্যাশবোর্ড -->
+  <div id="customerSection" class="hidden">
+    <div class="card">
+      <input type="text" id="searchInput" placeholder="কী খুঁজছেন? (যেমন: Salon, Plumber, Kolkata...)" oninput="searchBusinesses()">
+      <button class="btn" style="width:100%" onclick="searchBusinesses()">🔍 সার্চ করুন</button>
+    </div>
+    <div id="businessList"></div>
+  </div>
+
+  <!-- ৪. বিজনেসম্যান ড্যাশবোর্ড -->
+  <div id="businessmanSection" class="hidden">
+    <div class="tabs">
+      <button id="tabProfile" class="tab-btn active" onclick="switchBizTab('profile')">আমার বিজনেস পেজ</button>
+      <button id="tabLeads" class="tab-btn" onclick="switchBizTab('leads')">আমার লিডস (Enquiries)</button>
+    </div>
+
+    <!-- বিজনেস প্রোফাইল ফর্ম -->
+    <div id="bizProfileView" class="card">
+      <h3>কোম্পানির তথ্য আপডেট করুন</h3>
+      <label>কোম্পানি বা দোকানের নাম:</label>
+      <input type="text" id="bizName" placeholder="যেমন: RK Glam Salon">
+      <label>ছবির লিংক (Photo URL):</label>
+      <input type="url" id="bizPhoto" placeholder="https://...">
+      <label>কন্টাক্ট নম্বর:</label>
+      <input type="tel" id="bizPhone" placeholder="ফোন নম্বর">
+      <label>ইমেইল আইডি:</label>
+      <input type="email" id="bizEmail" placeholder="বিজনেস ইমেইল">
+      <label>সম্পূর্ণ ঠিকানা:</label>
+      <textarea id="bizAddress" rows="2" placeholder="দোকানের ঠিকানা"></textarea>
+      <label>লোকেশন পিন:</label>
+      <button type="button" class="btn" style="background:#475569; margin-bottom:8px;" onclick="getLocation('bizLocation')">📍 লোকেশন পিন করুন</button>
+      <input type="text" id="bizLocation" placeholder="Latitude, Longitude">
+      <label>কিওয়ার্ডস (কমা দিয়ে লিখুন):</label>
+      <input type="text" id="bizKeywords" placeholder="Salon, Haircut, Spa, Shyambazar">
+      <button class="btn btn-success" style="width:100%" onclick="saveBusiness()">বিজনেস পেজ সেভ করুন</button>
+      <p id="bizMsg" class="status-msg"></p>
+    </div>
+
+    <!-- লিডস লিস্ট -->
+    <div id="bizLeadsView" class="hidden">
+      <div id="leadsList"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://' + 'liutukldhmvyuhxqgmor' + '.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxpdXR1a2xkaG12eXVoeHFnbW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDcyNjksImV4cCI6MjExMjI4MzI2OX0.I7cTpZK38_lYrK_NWi3TK5Y5mOqkYkpZtTVgfraBk3Q';
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let currentUser = null;
+  let currentProfile = null;
+
+  async function checkUser() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (session) {
+      currentUser = session.user;
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      await loadUserProfile();
+    }
+  }
+
+  async function sendOTP() {
+    const email = document.getElementById('loginEmail').value.trim();
+    if (!email) return alert('ইমেইল দিন!');
+    const { error } = await supabaseClient.auth.signInWithOtp({ email });
+    if (error) {
+      alert('সমস্যা হয়েছে: ' + error.message);
+    } else {
+      document.getElementById('emailStep').classList.add('hidden');
+      document.getElementById('otpStep').classList.remove('hidden');
+      document.getElementById('authMsg').innerText = 'আপনার ইমেইলে OTP পাঠানো হয়েছে!';
+    }
+  }
+
+  async function verifyOTP() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const token = document.getElementById('otpCode').value.trim();
+    const { data, error } = await supabaseClient.auth.verifyOtp({ email, token, type: 'email' });
+    if (error) {
+      alert('ভুল OTP! আবার চেষ্টা করুন।');
+    } else {
+      currentUser = data.user;
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      await loadUserProfile();
+    }
+  }
+
+  async function loadUserProfile() {
+    const { data } = await supabaseClient.from('users').select('*').eq('id', currentUser.id).single();
+    if (!data) {
+      document.getElementById('profileSetupSection').classList.remove('hidden');
+    } else {
+      currentProfile = data;
+      document.getElementById('profileSetupSection').classList.add('hidden');
+      if (data.role === 'Customer') {
+        document.getElementById('customerSection').classList.remove('hidden');
+        searchBusinesses();
+      } else {
+        document.getElementById('businessmanSection').classList.remove('hidden');
+        loadMyBusiness();
+      }
+    }
+  }
+
+  function getLocation(inputId) {
+    if (!navigator.geolocation) return alert('আপনার ব্রাউজারে লোকেশন সাপোর্ট করে না।');
+    navigator.geolocation.getCurrentPosition(pos => {
+      document.getElementById(inputId).value = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+    }, () => alert('লোকেশন পারমিশন দেওয়া হয়নি।'));
+  }
+
+  async function saveProfile() {
+    const name = document.getElementById('setupName').value.trim();
+    const phone = document.getElementById('setupPhone').value.trim();
+    const role = document.getElementById('setupRole').value;
+    const location = document.getElementById('setupLocation').value.trim();
+    if (!name || !phone) return alert('নাম ও ফোন নম্বর আবশ্যক!');
+
+    const { error } = await supabaseClient.from('users').insert([{ id: currentUser.id, name, phone, email: currentUser.email, role, location }]);
+    if (error) alert('Error: ' + error.message);
+    else await loadUserProfile();
+  }
+
+  async function searchBusinesses() {
+    const q = document.getElementById('searchInput').value.trim();
+    let query = supabaseClient.from('businesses').select('*');
+    if (q) query = query.or(`business_name.ilike.%${q}%,keywords.ilike.%${q}%,address.ilike.%${q}%`);
+    const { data, error } = await query;
+    const listDiv = document.getElementById('businessList');
+    if (error || !data || !data.length) {
+      listDiv.innerHTML = '<div class="card">কোনো ব্যবসা পাওয়া যায়নি।</div>';
+      return;
+    }
+    listDiv.innerHTML = data.map(b => `
+      <div class="card">
+        ${b.photo_url ? `<img src="${b.photo_url}" class="biz-img" alt="${b.business_name}">` : ''}
+        <h3 style="margin:0 0 5px;">${b.business_name}</h3>
+        <p style="margin:4px 0; font-size:14px;">📍 ${b.address || 'ঠিকানা নেই'}</p>
+        <p style="margin:4px 0; font-size:14px;">📞 ${b.contact_number} | ✉️ ${b.email_id || ''}</p>
+        <div style="margin:8px 0;">${(b.keywords || '').split(',').map(k => `<span class="badge">${k.trim()}</span>`).join('')}</div>
+        <button class="btn btn-success" style="width:100%; margin-top:10px;" onclick="sendEnquiry('${b.id}', '${b.owner_id}', '${b.business_name}')">📩 Enquire Now (কলব্যাক পান)</button>
+      </div>
+    `).join('');
+  }
+
+  async function sendEnquiry(businessId, ownerId, bizName) {
+    const { error } = await supabaseClient.from('enquiries').insert([{
+      business_id: businessId,
+      owner_id: ownerId,
+      customer_name: currentProfile.name,
+      customer_phone: currentProfile.phone,
+      message: `${bizName}-এর সার্ভিসের জন্য এনকোয়ারি করেছেন।`
+    }]);
+    if (error) alert('Error: ' + error.message);
+    else alert(`ধন্যবাদ! আপনার ভেরিফায়েড নম্বর (${currentProfile.phone}) ${bizName}-এর কাছে পৌঁছে গেছে।`);
+  }
+
+  async function loadMyBusiness() {
+    const { data } = await supabaseClient.from('businesses').select('*').eq('owner_id', currentUser.id).single();
+    if (data) {
+      document.getElementById('bizName').value = data.business_name || '';
+      document.getElementById('bizPhoto').value = data.photo_url || '';
+      document.getElementById('bizPhone').value = data.contact_number || '';
+      document.getElementById('bizEmail').value = data.email_id || '';
+      document.getElementById('bizAddress').value = data.address || '';
+      document.getElementById('bizLocation').value = data.location_pin || '';
+      document.getElementById('bizKeywords').value = data.keywords || '';
+    }
+  }
+
+  async function saveBusiness() {
+    const payload = {
+      owner_id: currentUser.id,
+      business_name: document.getElementById('bizName').value.trim(),
+      photo_url: document.getElementById('bizPhoto').value.trim(),
+      contact_number: document.getElementById('bizPhone').value.trim(),
+      email_id: document.getElementById('bizEmail').value.trim(),
+      address: document.getElementById('bizAddress').value.trim(),
+      location_pin: document.getElementById('bizLocation').value.trim(),
+      keywords: document.getElementById('bizKeywords').value.trim()
+    };
+    if (!payload.business_name || !payload.contact_number) return alert('কোম্পানির নাম ও ফোন নম্বর দিন!');
+
+    const { data: existing } = await supabaseClient.from('businesses').select('id').eq('owner_id', currentUser.id).single();
+    let error;
+    if (existing) {
+      ({ error } = await supabaseClient.from('businesses').update(payload).eq('id', existing.id));
+    } else {
+      ({ error } = await supabaseClient.from('businesses').insert([payload]));
+    }
+    if (error) alert('Error: ' + error.message);
+    else document.getElementById('bizMsg').innerText = 'আপনার বিজনেস পেজ সফলভাবে সেভ হয়েছে!';
+  }
+
+  async function loadLeads() {
+    const { data } = await supabaseClient.from('enquiries').select('*').eq('owner_id', currentUser.id).order('created_at', { ascending: false });
+    const div = document.getElementById('leadsList');
+    if (!data || !data.length) {
+      div.innerHTML = '<div class="card">এখনও কোনো এনকোয়ারি আসেনি।</div>';
+      return;
+    }
+    div.innerHTML = data.map(l => `
+      <div class="card lead-card">
+        <h4 style="margin:0 0 5px;">👤 ${l.customer_name}</h4>
+        <p style="margin:4px 0;">📞 <strong>${l.customer_phone}</strong></p>
+        <p style="margin:4px 0; font-size:12px; color:#666;">🕒 ${new Date(l.created_at).toLocaleString()}</p>
+        <a href="tel:${l.customer_phone}" class="btn btn-success" style="display:inline-block; text-decoration:none; margin-top:8px;">কল করুন</a>
+      </div>
+    `).join('');
+  }
+
+  function switchBizTab(tab) {
+    document.getElementById('tabProfile').classList.toggle('active', tab === 'profile');
+    document.getElementById('tabLeads').classList.toggle('active', tab === 'leads');
+    document.getElementById('bizProfileView').classList.toggle('hidden', tab !== 'profile');
+    document.getElementById('bizLeadsView').classList.toggle('hidden', tab !== 'leads');
+    if (tab === 'leads') loadLeads();
+  }
+
+  async function logout() {
+    await supabaseClient.auth.signOut();
+    location.reload();
+  }
+
+  checkUser();
+</script>
+</body>
+</html>
